@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeFBook } from './fbookFormat';
-import { buildExportArtifact } from './noteExporter';
+import { buildExportArtifact, shareOrDownloadBytes } from './noteExporter';
 import type { NoteItem } from './notesStorage';
 
 const SAMPLE_NOTE: NoteItem = {
@@ -33,4 +33,36 @@ test('buildExportArtifact converts note into valid PDF, Word DOC, FBOOK, and TXT
 
   const txt = buildExportArtifact(SAMPLE_NOTE, 'txt', 'anime');
   assert.equal(txt.filename, 'My_Quiet_Idea.txt');
+});
+
+test('shareOrDownloadBytes uses native Android export bridge for PDF, DOC, and FBOOK inside APK', async () => {
+  const g = globalThis as unknown as { window?: { SmartNotesAndroid?: Record<string, unknown> } };
+  const prevWindow = g.window;
+  const exported: Array<{ filename: string; mime: string }> = [];
+  g.window = {
+    SmartNotesAndroid: {
+      exportFileBase64: (filename: string, mime: string) => {
+        exported.push({ filename, mime });
+        return 'saved_and_shared';
+      },
+    },
+  };
+  try {
+    for (const fmt of ['pdf', 'doc', 'fbook'] as const) {
+      const artifact = buildExportArtifact(SAMPLE_NOTE, fmt, 'bts');
+      const status = await shareOrDownloadBytes(
+        artifact.bytes,
+        artifact.filename,
+        artifact.mimeType,
+        SAMPLE_NOTE.title,
+      );
+      assert.equal(status, 'native-saved');
+    }
+    assert.deepEqual(
+      exported.map((e) => e.filename),
+      ['My_Quiet_Idea.pdf', 'My_Quiet_Idea.doc', 'My_Quiet_Idea.fbook'],
+    );
+  } finally {
+    g.window = prevWindow;
+  }
 });

@@ -6,9 +6,11 @@ import path from 'node:path';
 import type { NoteItem } from './notesStorage';
 import {
   applyPendingNativeActions,
+  exportFileNative,
   parsePendingNativeActions,
   resolveYouTubeChromeTarget,
   serializeRemindersForNative,
+  uint8ArrayToBase64,
   YOUTUBE_WEB_URL,
 } from './androidBridge';
 import { configureAndroidProject } from '../../scripts/setup-android-native.mjs';
@@ -181,7 +183,49 @@ test('configureAndroidProject injects Chrome queries, alarm permissions, service
     const targetJavaDir = path.join(tmpRoot, 'android/app/src/main/java/com/amiproject/smartnotes');
     assert.ok(fs.existsSync(path.join(targetJavaDir, 'MainActivity.java')));
     assert.ok(fs.existsSync(path.join(targetJavaDir, 'AlarmRingingService.java')));
+
+    const mainJava = fs.readFileSync(path.join(targetJavaDir, 'MainActivity.java'), 'utf8');
+    assert.ok(mainJava.includes('exportFileBase64'));
+    assert.ok(mainJava.includes('MediaStore.Downloads'));
+    assert.ok(mainJava.includes('FileProvider.getUriForFile'));
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('uint8ArrayToBase64 and exportFileNative safely encode multi-chunk binary payloads for Android WebView', () => {
+  const largeBytes = new Uint8Array(20000);
+  for (let i = 0; i < largeBytes.length; i++) {
+    largeBytes[i] = i % 251;
+  }
+  const encoded = uint8ArrayToBase64(largeBytes);
+  const decoded = Buffer.from(encoded, 'base64');
+  assert.equal(decoded.length, largeBytes.length);
+  assert.equal(decoded[0], largeBytes[0]);
+  assert.equal(decoded[19999], largeBytes[19999]);
+
+  const g = globalThis as unknown as { window?: { SmartNotesAndroid?: Record<string, unknown> } };
+  const prevWindow = g.window;
+  let capturedFilename = '';
+  let capturedMime = '';
+  let capturedBase64 = '';
+  g.window = {
+    SmartNotesAndroid: {
+      exportFileBase64: (filename: string, mime: string, base64: string) => {
+        capturedFilename = filename;
+        capturedMime = mime;
+        capturedBase64 = base64;
+        return 'saved_and_shared';
+      },
+    },
+  };
+  try {
+    const result = exportFileNative(largeBytes, 'My_Note.pdf', 'application/pdf', 'My Note');
+    assert.equal(result, 'saved_and_shared');
+    assert.equal(capturedFilename, 'My_Note.pdf');
+    assert.equal(capturedMime, 'application/pdf');
+    assert.equal(capturedBase64, encoded);
+  } finally {
+    g.window = prevWindow;
   }
 });

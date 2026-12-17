@@ -3,6 +3,9 @@ package com.amiproject.smartnotes;
 import android.Manifest;
 import android.app.AlarmManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -10,15 +13,22 @@ import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.List;
 
@@ -186,5 +196,128 @@ public class MainActivity extends BridgeActivity {
             }
           });
     }
+
+    @JavascriptInterface
+    public String exportFileBase64(
+        final String filename,
+        final String mimeType,
+        final String base64Data,
+        final String shareTitle) {
+      if (base64Data == null || base64Data.isEmpty()) {
+        return "failed";
+      }
+      try {
+        final byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+        final String safeFilename = sanitizeExportFilename(filename);
+        final String safeMime =
+            mimeType != null && !mimeType.trim().isEmpty()
+                ? mimeType.trim()
+                : "application/octet-stream";
+        final String subject =
+            shareTitle != null && !shareTitle.trim().isEmpty() ? shareTitle.trim() : safeFilename;
+
+        final boolean savedDownloads = saveToDeviceDownloads(bytes, safeFilename, safeMime);
+
+        File exportDir = new File(getCacheDir(), "exports");
+        if (!exportDir.exists()) {
+          exportDir.mkdirs();
+        }
+        File cacheFile = new File(exportDir, safeFilename);
+        try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+          fos.write(bytes);
+          fos.flush();
+        }
+
+        final Uri contentUri =
+            FileProvider.getUriForFile(
+                MainActivity.this, getPackageName() + ".fileprovider", cacheFile);
+
+        runOnUiThread(
+            new Runnable() {
+              @Override
+              public void run() {
+                try {
+                  Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                  shareIntent.setType(safeMime);
+                  shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                  shareIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
+                  shareIntent.setClipData(ClipData.newRawUri("", contentUri));
+                  shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                  Intent chooser = Intent.createChooser(shareIntent, "Send " + safeFilename);
+                  chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  startActivity(chooser);
+                } catch (Exception ignored) {
+                  // File is still saved in Downloads/Nexnote even if chooser fails
+                }
+              }
+            });
+
+        return savedDownloads ? "saved_and_shared" : "shared";
+      } catch (Exception e) {
+        return "failed";
+      }
+    }
+  }
+
+  private static String sanitizeExportFilename(String raw) {
+    String name = raw != null ? raw.trim() : "";
+    name = name.replaceAll("[/\\\\:*?\"<>|]+", "_").replaceAll("\\.\\.+", ".");
+    if (name.isEmpty()) {
+      return "Nexnote_Document.pdf";
+    }
+    return name;
+  }
+
+  @SuppressWarnings("deprecation")
+  private boolean saveToDeviceDownloads(byte[] bytes, String safeFilename, String mimeType) {
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        ContentResolver resolver = getContentResolver();
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Downloads.DISPLAY_NAME, safeFilename);
+        values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Nexnote");
+        values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+        Uri itemUri = null;
+        try {
+          itemUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        } catch (IllegalArgumentException unsupportedMime) {
+          values.put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream");
+          itemUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        }
+
+        if (itemUri == null) return false;
+        try (OutputStream os = resolver.openOutputStream(itemUri)) {
+          if (os == null) return false;
+          os.write(bytes);
+          os.flush();
+        }
+        ContentValues doneValues = new ContentValues();
+        doneValues.put(MediaStore.Downloads.IS_PENDING, 0);
+        resolver.update(itemUri, doneValues, null, null);
+        return true;
+      }
+
+      if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+          == PackageManager.PERMISSION_GRANTED) {
+        File downloadsRoot =
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        File nexnoteDir = new File(downloadsRoot, "Nexnote");
+        if (!nexnoteDir.exists() && !nexnoteDir.mkdirs()) {
+          return false;
+        }
+        File destFile = new File(nexnoteDir, safeFilename);
+        try (FileOutputStream fos = new FileOutputStream(destFile)) {
+          fos.write(bytes);
+          fos.flush();
+        }
+        return true;
+      }
+    } catch (Exception ignored) {
+      return false;
+    }
+    return false;
   }
 }

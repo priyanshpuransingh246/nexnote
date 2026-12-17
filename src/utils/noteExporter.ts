@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { exportFileNative } from './androidBridge';
 import { buildFBookFilename, encodeFBook, FBOOK_MIME_TYPE } from './fbookFormat';
 import { formatNoteDate, NOTE_TAG_LABELS, type NoteItem } from './notesStorage';
 
@@ -177,14 +178,22 @@ export function buildExportArtifact(
 }
 
 /**
- * Triggers native WhatsApp/Android file share when supported on mobile, or instant download fallback.
+ * Triggers native Android Downloads + FileProvider Share inside APK, Web Share on mobile web, or download fallback.
  */
 export async function shareOrDownloadBytes(
   bytes: Uint8Array,
   filename: string,
   mimeType: string,
   shareTitle: string,
-): Promise<'shared' | 'downloaded'> {
+): Promise<'native-saved' | 'shared' | 'downloaded'> {
+  const nativeResult = exportFileNative(bytes, filename, mimeType, shareTitle);
+  if (nativeResult === 'saved_and_shared') {
+    return 'native-saved';
+  }
+  if (nativeResult === 'shared') {
+    return 'shared';
+  }
+
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   const blob = new Blob([copy], { type: mimeType });
@@ -219,9 +228,10 @@ export async function shareOrDownloadBytes(
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
+  anchor.rel = 'noopener';
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+  window.setTimeout(() => URL.revokeObjectURL(url), 2500);
   return 'downloaded';
 }

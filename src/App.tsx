@@ -819,7 +819,13 @@ export default function App() {
       FBOOK_MIME_TYPE,
       activeReader.title,
     );
-    showToast(res === 'shared' ? `Shared ${filename}` : `Saved ${filename} — ready to send`);
+    showToast(
+      res === 'native-saved'
+        ? `Saved ${filename} in Downloads/Nexnote`
+        : res === 'shared'
+          ? `Shared ${filename}`
+          : `Downloaded ${filename}`,
+    );
   }, [activeReader, themeId, showToast]);
 
   // 3D FBook Page Preparation (priority render around currentPage)
@@ -980,7 +986,7 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed left-1/2 top-16 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium shadow-xl whitespace-nowrap"
+            className="fixed left-1/2 top-16 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium shadow-xl whitespace-nowrap"
             style={{
               backgroundColor: tokens.surfaceBg,
               color: tokens.textPrimary,
@@ -1195,7 +1201,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium shadow-xl whitespace-nowrap"
+          className="fixed bottom-6 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium shadow-xl whitespace-nowrap"
           style={{
             backgroundColor: isDark ? '#141216' : '#FFFDF9',
             color: tokens.textPrimary,

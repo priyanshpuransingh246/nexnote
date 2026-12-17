@@ -69,6 +69,7 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
   const [showAlarmRow, setShowAlarmRow] = useState(false);
   const [manualAlarm, setManualAlarm] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<NoteExportFormat | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -171,19 +172,31 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
   };
 
   const handleExport = async (format: NoteExportFormat) => {
-    const noteSnapshot = buildCurrentNoteSnapshot();
-    const artifact = buildExportArtifact(noteSnapshot, format, themeId);
-    const result = await shareOrDownloadBytes(
-      artifact.bytes,
-      artifact.filename,
-      artifact.mimeType,
-      noteSnapshot.title,
-    );
-    onNotify(
-      result === 'shared'
-        ? `Shared ${artifact.filename}`
-        : `Saved ${artifact.filename} — ready to send`,
-    );
+    if (!hasContent || exportingFormat) return;
+    setExportingFormat(format);
+    try {
+      const noteSnapshot = buildCurrentNoteSnapshot();
+      const artifact = buildExportArtifact(noteSnapshot, format, themeId);
+      const result = await shareOrDownloadBytes(
+        artifact.bytes,
+        artifact.filename,
+        artifact.mimeType,
+        noteSnapshot.title,
+      );
+      if (result === 'native-saved') {
+        onNotify(`Saved ${artifact.filename} in Downloads/Nexnote`);
+      } else if (result === 'shared') {
+        onNotify(`Shared ${artifact.filename}`);
+      } else {
+        onNotify(`Downloaded ${artifact.filename}`);
+      }
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? `Export failed: ${err.message}` : 'Unable to convert note right now.',
+      );
+    } finally {
+      setExportingFormat(null);
+    }
   };
 
   return (
@@ -402,7 +415,8 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                disabled={!hasContent}
+                data-testid="export-pdf-btn"
+                disabled={!hasContent || exportingFormat !== null}
                 onClick={() => void handleExport('pdf')}
                 className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
                 style={{
@@ -411,12 +425,13 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
                 }}
               >
                 <FileDown className="h-3 w-3" />
-                <span>PDF</span>
+                <span>{exportingFormat === 'pdf' ? 'Saving...' : 'PDF'}</span>
               </button>
 
               <button
                 type="button"
-                disabled={!hasContent}
+                data-testid="export-doc-btn"
+                disabled={!hasContent || exportingFormat !== null}
                 onClick={() => void handleExport('doc')}
                 className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
                 style={{
@@ -425,12 +440,13 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
                 }}
               >
                 <FileText className="h-3 w-3" />
-                <span>Docs (.doc)</span>
+                <span>{exportingFormat === 'doc' ? 'Saving...' : 'Docs (.doc)'}</span>
               </button>
 
               <button
                 type="button"
-                disabled={!hasContent}
+                data-testid="export-fbook-btn"
+                disabled={!hasContent || exportingFormat !== null}
                 onClick={() => void handleExport('fbook')}
                 className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
                 style={{
@@ -439,12 +455,13 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
                 }}
               >
                 <BookOpen className="h-3 w-3" />
-                <span>.fbook</span>
+                <span>{exportingFormat === 'fbook' ? 'Saving...' : '.fbook'}</span>
               </button>
 
               <button
                 type="button"
-                disabled={!hasContent}
+                data-testid="export-txt-btn"
+                disabled={!hasContent || exportingFormat !== null}
                 onClick={() => void handleExport('txt')}
                 className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
                 style={{
@@ -453,7 +470,7 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
                 }}
               >
                 <Share2 className="h-3 w-3" />
-                <span>Text (.txt)</span>
+                <span>{exportingFormat === 'txt' ? 'Saving...' : 'Text (.txt)'}</span>
               </button>
             </div>
           </div>

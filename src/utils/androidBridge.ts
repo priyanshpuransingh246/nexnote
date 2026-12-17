@@ -10,6 +10,12 @@ export interface SmartNotesAndroidBridge {
   requestAlarmPermissions?: () => void;
   consumePendingReminderActions?: () => string;
   setImmersiveFullscreen?: (enabled: boolean) => void;
+  exportFileBase64?: (
+    filename: string,
+    mimeType: string,
+    base64Data: string,
+    shareTitle: string,
+  ) => string;
 }
 
 export interface NativeScheduledReminderPayload {
@@ -139,6 +145,36 @@ export function setNativeImmersiveFullscreen(enabled: boolean): void {
     bridge.setImmersiveFullscreen(Boolean(enabled));
   } catch {
     // Ignore
+  }
+}
+
+export function uint8ArrayToBase64(bytes: Uint8Array): string {
+  const chunkSize = 8192;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+export function exportFileNative(
+  bytes: Uint8Array,
+  filename: string,
+  mimeType: string,
+  shareTitle: string,
+): 'saved_and_shared' | 'shared' | null {
+  const bridge = getAndroidBridge();
+  if (!bridge?.exportFileBase64) return null;
+  try {
+    const base64 = uint8ArrayToBase64(bytes);
+    const result = bridge.exportFileBase64(filename, mimeType, base64, shareTitle || filename);
+    if (result === 'saved_and_shared' || result === 'shared') {
+      return result;
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 
