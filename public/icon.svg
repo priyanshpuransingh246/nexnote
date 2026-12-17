@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3E216B" />
+      <stop offset="50%" stop-color="#271345" />
+      <stop offset="100%" stop-color="#140924" />
+    </linearGradient>
+    <linearGradient id="gold" x1="96" y1="84" x2="416" y2="428" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF0CB" />
+      <stop offset="50%" stop-color="#E5C375" />
+      <stop offset="100%" stop-color="#B88D3D" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <rect x="44" y="44" width="424" height="424" rx="64" stroke="url(#gold)" stroke-width="5" stroke-opacity="0.55" />
+  <rect x="60" y="60" width="392" height="392" rx="52" stroke="url(#gold)" stroke-width="2.5" stroke-opacity="0.3" />
+  <!-- Open book & star crest -->
+  <path d="M138 156C174 146 218 156 256 184C294 156 338 146 374 156V334C338 324 294 334 256 362C218 334 174 324 138 334V156Z" fill="url(#gold)" fill-opacity="0.14" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round" />
+  <line x1="256" y1="184" x2="256" y2="362" stroke="url(#gold)" stroke-width="6" />
+  <!-- Sparkling 4-point star above book -->
+  <path d="M256 96L265 125L294 134L265 143L256 172L247 143L218 134L247 125L256 96Z" fill="url(#gold)" />
+  <!-- Small constellation stars -->
+  <circle cx="170" cy="116" r="5" fill="url(#gold)" opacity="0.85" />
+  <circle cx="342" cy="116" r="5" fill="url(#gold)" opacity="0.85" />
+  <text x="256" y="418" text-anchor="middle" font-family="Georgia, serif" font-size="42" font-weight="600" letter-spacing="5" fill="url(#gold)">FRI(END)S</text>
+</svg>

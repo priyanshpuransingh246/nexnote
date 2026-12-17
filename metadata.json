@@ -1,0 +1,6 @@
+{
+  "name": "Story Passport",
+  "description": "An interactive 3D Story Passport e-book reader that turns any PDF into a tactile, gold-embossed passport monograph with realistic page flipping.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

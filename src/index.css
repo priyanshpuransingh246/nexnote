@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Tactile fine grain overlay for paper and desk */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+/* Pebbled passport bookcloth / leather grain */
+.leather-grain {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 0),
+    radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 0),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)' opacity='0.095'/%3E%3C/svg%3E");
+  background-size: 5px 5px, 5px 5px, 180px 180px;
+  background-position: 0 0, 2.5px 2.5px, 0 0;
+}
+
+/* Metallic hot-stamped gold foil text & bevel effect */
+.foil-text {
+  background: linear-gradient(
+    135deg,
+    #f6e5b3 0%,
+    #dfbd72 28%,
+    #b98e3d 52%,
+    #eed48e 76%,
+    #c69b49 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.45));
+}
+
+/* Realistic spine crease shadows for left and right book pages */
+.spine-shadow-left {
+  background: linear-gradient(
+    to left,
+    rgba(24, 14, 38, 0.24) 0%,
+    rgba(32, 20, 48, 0.1) 18%,
+    rgba(44, 28, 64, 0.03) 42%,
+    rgba(44, 28, 64, 0) 100%
+  );
+}
+
+.spine-shadow-right {
+  background: linear-gradient(
+    to right,
+    rgba(24, 14, 38, 0.26) 0%,
+    rgba(32, 20, 48, 0.105) 18%,
+    rgba(44, 28, 64, 0.03) 42%,
+    rgba(44, 28, 64, 0) 100%
+  );
+}
+
+/* Subtle guilloche pattern for endpapers */
+.endpaper-pattern {
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(124, 78, 192, 0.12) 1px, transparent 1px),
+    repeating-linear-gradient(
+      45deg,
+      rgba(124, 78, 192, 0.065) 0px,
+      rgba(124, 78, 192, 0.065) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(196, 154, 72, 0.055) 0px,
+      rgba(196, 154, 72, 0.055) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+  background-size: 20px 20px, 20px 20px, 20px 20px;
+}
+
+/* Shayar theme gentle autumn leaf drift */
+@keyframes autumnDrift {
+  0% {
+    transform: translateY(-6px) rotate(-6deg);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translateY(8px) rotate(8deg);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translateY(-6px) rotate(-6deg);
+    opacity: 0.24;
+  }
+}
+
+.leaf-drift {
+  animation: autumnDrift 8s ease-in-out infinite;
+}
+
+/* Ensure react-pageflip wrapper doesn't clip drop shadows */
+.stf__parent {
+  overflow: visible !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
