@@ -167,14 +167,20 @@ export function configureAndroidProject(projectRoot = process.cwd()) {
 
     const fgSrc = path.join(iconsSourceDir, 'ic_launcher_foreground_432.png');
     if (fs.existsSync(fgSrc)) {
+      for (const oldDensity of ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi']) {
+        const oldFg = path.join(resRoot, oldDensity, 'ic_launcher_foreground.png');
+        if (fs.existsSync(oldFg)) {
+          fs.unlinkSync(oldFg);
+        }
+      }
       const fgDir = path.join(resRoot, 'mipmap-xxxhdpi');
       fs.mkdirSync(fgDir, { recursive: true });
       fs.copyFileSync(fgSrc, path.join(fgDir, 'ic_launcher_foreground.png'));
       installedIconCount += 1;
 
       fs.writeFileSync(
-        path.join(valuesDir, 'ic_launcher_background.xml'),
-        `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#121214</color>\n</resources>\n`,
+        path.join(valuesDir, 'nexnote_colors.xml'),
+        `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="nexnote_launcher_bg">#121214</color>\n</resources>\n`,
         'utf8',
       );
 
@@ -182,7 +188,7 @@ export function configureAndroidProject(projectRoot = process.cwd()) {
       fs.mkdirSync(anyDpiDir, { recursive: true });
       const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background"/>
+    <background android:drawable="@color/nexnote_launcher_bg"/>
     <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
 </adaptive-icon>
 `;
